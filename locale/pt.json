@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Aviso sonoro de aprovação",
+    "description": "Toca um sinal curto quando uma tarefa começa a esperar por aprovação e lembra a cada minuto enquanto esse pedido continua pendente. Um botão de alto-falante no fim da linha abaixo do chat liga ou desliga o som e lembra a escolha. Apenas observa os pedidos de aprovação e nunca altera a decisão. O som sai no computador que executa o Harness."
+  }
+}

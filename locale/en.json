@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Approval chime",
+    "description": "Plays a short chime when a task starts waiting for approval, then reminds you every minute while that approval remains pending. A speaker button at the end of the row below the chat turns the sound on or off and remembers the choice. It only observes approval prompts and never changes their decision. The sound plays on the computer running the Harness."
+  }
+}
