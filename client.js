@@ -20,7 +20,10 @@ window.__ModuleLoader__.load({
     const SETTINGS_NS = 'approval-chime'
 
     const en = {
-      label: 'Approval sound',
+      label: 'Approval chime',
+      short: 'Sound',
+      retry: 'Try again',
+      notSaved: 'Not saved',
       enable: 'Turn on approval sound',
       disable: 'Mute approval sound',
       loading: 'Checking approval sound setting…',
@@ -29,7 +32,10 @@ window.__ModuleLoader__.load({
       unavailable: 'The approval sound setting is unavailable',
     }
     const pt = {
-      label: 'Som de aprovação',
+      label: 'Aviso sonoro de aprovação',
+      short: 'Som',
+      retry: 'Tentar novamente',
+      notSaved: 'Não salvo',
       enable: 'Ativar aviso sonoro de aprovação',
       disable: 'Silenciar aviso sonoro de aprovação',
       loading: 'Verificando a configuração do aviso sonoro…',
@@ -94,37 +100,47 @@ window.__ModuleLoader__.load({
         ctx.effect(() => ctx.locale.register(NS, 'pt', pt), 'approval-chime: pt dictionary')
         const t = ctx.locale.bind(NS)
 
-        // `phase` is loading, ready, saving, or error. Notifications use the
-        // Host's live Setting, so a failed save never changes what sounds.
-        let state = { phase: 'loading', enabled: true, error: null }
+        // `phase` is loading, ready, saving, or error. `enabled` stays null
+        // until a read succeeds, so the loading icon never claims to be on.
+        let state = { phase: 'loading', enabled: null, error: null }
         const listeners = new Set()
+        let describing = false
         const publish = (next) => {
           state = next
           for (const listener of [...listeners]) listener()
         }
 
         const describeSetting = async () => {
-          let response
+          if (describing) return
+          describing = true
+          publish({ phase: 'loading', enabled: null, error: null })
           try {
-            response = await ctx.remote.settings.describe()
+            let response
+            try {
+              response = await ctx.remote.settings.describe()
+            } catch (error) {
+              publish({ phase: 'error', enabled: null, error: errorMessage(error) })
+              return
+            }
+            if (!response.ok) {
+              publish({ phase: 'error', enabled: null, error: response.error.message })
+              return
+            }
+            const view = response.value.namespaces.find((entry) => entry.ns === SETTINGS_NS)
+            if (view === undefined) {
+              publish({ phase: 'error', enabled: null, error: t('unavailable') })
+              return
+            }
+            const value = view.value
+            const enabled = value !== null && typeof value === 'object' && 'enabled' in value
+              ? value.enabled !== false
+              : true
+            publish({ phase: 'ready', enabled, error: null })
           } catch (error) {
-            publish({ phase: 'error', enabled: state.enabled, error: errorMessage(error) })
-            return
+            publish({ phase: 'error', enabled: null, error: errorMessage(error) })
+          } finally {
+            describing = false
           }
-          if (!response.ok) {
-            publish({ phase: 'error', enabled: state.enabled, error: response.error.message })
-            return
-          }
-          const view = response.value.namespaces.find((entry) => entry.ns === SETTINGS_NS)
-          if (view === undefined) {
-            publish({ phase: 'error', enabled: state.enabled, error: t('unavailable') })
-            return
-          }
-          const value = view.value
-          const enabled = value !== null && typeof value === 'object' && 'enabled' in value
-            ? value.enabled !== false
-            : true
-          publish({ phase: 'ready', enabled, error: null })
         }
 
         const toggle = async () => {
@@ -155,7 +171,7 @@ window.__ModuleLoader__.load({
 
         const subscribe = (listener) => {
           listeners.add(listener)
-          if (listeners.size === 1 && state.phase !== 'saving') void describeSetting()
+          if (listeners.size === 1 && state.phase !== 'saving' && !describing) void describeSetting()
           return () => { listeners.delete(listener) }
         }
 
@@ -167,19 +183,22 @@ window.__ModuleLoader__.load({
           minWidth: 0,
           alignItems: 'center',
           order: 20,
+          fontSize: 'calc(var(--dsh-content-font-size-secondary, 13px) - 1px)',
           lineHeight: 'calc(20px + var(--dsh-content-font-delta-secondary, 0px))',
         }
         const CSS = [
-          '.dsh-approval-chime-toggle{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:24px;height:22px;padding:0;border:none;border-radius:var(--dsw-radius-sm);background:transparent;color:var(--dsw-alias-label-tertiary);font:inherit;line-height:inherit;cursor:pointer}',
+          '.dsh-approval-chime-toggle{display:inline-flex;align-items:center;justify-content:center;gap:6px;box-sizing:border-box;min-height:24px;padding:1px 8px;border:none;border-radius:var(--dsw-radius-sm);background:transparent;color:var(--dsw-alias-label-tertiary);font:inherit;font-variant-numeric:tabular-nums;line-height:inherit;white-space:nowrap;cursor:pointer;flex:none}',
           '.dsh-approval-chime-toggle>svg{width:15px;height:15px;flex:none}',
+          '.dsh-approval-chime-toggle>.dsh-approval-chime-label{min-width:0}',
           '.dsh-approval-chime-toggle[data-approval-chime="on"]{color:var(--dsw-alias-label-secondary)}',
-          '@media (hover:hover){.dsh-approval-chime-toggle:not(:disabled):hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-secondary)}}',
+          '@media (hover:hover){.dsh-approval-chime-toggle:not(:disabled):not([aria-disabled="true"]):hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-secondary)}}',
           '.dsh-approval-chime-toggle:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}',
           '.dsh-approval-chime-toggle:disabled{cursor:default}',
+          '.dsh-approval-chime-toggle[aria-disabled="true"]{cursor:default}',
           '.dsh-approval-chime-toggle[data-approval-chime="off"]{opacity:.72}',
           '.dsh-approval-chime-toggle[data-approval-chime="loading"]{opacity:.45}',
           '.dsh-approval-chime-toggle[data-approval-chime="saving"]{opacity:.65}',
-          '.dsh-approval-chime-toggle[data-approval-chime="error"]{opacity:.6}',
+          '.dsh-approval-chime-toggle[data-approval-chime="error"]{color:var(--dsw-alias-label-secondary);opacity:.85}',
         ].join('')
         ctx.effect(() => {
           const style = document.createElement('style')
@@ -193,12 +212,25 @@ window.__ModuleLoader__.load({
           const [current, setCurrent] = React.useState(state)
           React.useEffect(() => subscribe(() => setCurrent(state)), [])
 
-          const ready = current.phase === 'ready'
-          let title = current.enabled ? t('disable') : t('enable')
+          const hasError = current.phase === 'error'
+            || (current.phase === 'ready' && current.error !== null)
+          const stateName = current.phase === 'ready'
+            ? (hasError ? 'error' : (current.enabled ? 'on' : 'off'))
+            : current.phase
+          const label = current.phase === 'error'
+            ? t('retry')
+            : (current.phase === 'ready' && current.error !== null ? t('notSaved') : t('short'))
+          let ariaLabel = t('label')
+          if (current.phase === 'error') {
+            ariaLabel = `${t('label')} — ${t('unavailable')}. ${t('retry')}`
+          } else if (hasError) {
+            ariaLabel = `${t('label')} — ${t('notSaved')}. ${t('retry')}`
+          }
+          let title
           if (current.phase === 'loading') title = t('loading')
           else if (current.phase === 'saving') title = t('saving')
-          else if (current.phase === 'error') title = `${t('unavailable')}: ${current.error ?? ''}`
-          else if (current.error !== null) title = `${t('saveFailed')}: ${current.error}`
+          else if (hasError) title = `${current.phase === 'error' ? t('unavailable') : t('saveFailed')}: ${current.error ?? ''}`
+          else title = current.enabled ? t('disable') : t('enable')
 
           return h('span', {
             'data-approval-chime-dock': '',
@@ -206,14 +238,18 @@ window.__ModuleLoader__.load({
           }, h('button', {
             type: 'button',
             className: 'dsh-approval-chime-toggle',
-            'aria-label': t('label'),
-            'aria-pressed': current.enabled,
+            'aria-label': ariaLabel,
+            'aria-pressed': current.enabled === null ? undefined : current.enabled,
             'aria-busy': current.phase === 'loading' || current.phase === 'saving',
-            'data-approval-chime': ready ? (current.enabled ? 'on' : 'off') : current.phase,
+            'aria-disabled': current.phase === 'loading' || current.phase === 'saving' ? true : undefined,
+            'data-approval-chime': stateName,
             title,
-            disabled: !ready,
-            onClick: () => { void toggle() },
-          }, speakerIcon(current.enabled)))
+            onClick: () => {
+              if (current.phase === 'error') void describeSetting()
+              else if (current.phase === 'ready') void toggle()
+            },
+          }, speakerIcon(current.enabled === true),
+          h('span', { className: 'dsh-approval-chime-label' }, label)))
         }
 
         ctx.slots.inject('conversation.composer.dock', () => ctx.slots.register({

@@ -6,17 +6,17 @@ Toca um sinal curto de duas notas sempre que uma tarefa do DeepSeek Harness come
 
 Com o plugin ativo, não é preciso fazer nada: quando o Harness apresenta um pedido de aprovação para uma tarefa, o som toca imediatamente e depois a cada 60 segundos enquanto a aprovação estiver pendente. Assim que o pedido é aprovado, rejeitado ou cancelado, os lembretes param.
 
-Na linha de status logo abaixo do campo de mensagem, no lado direito, há um botão com ícone de alto-falante. Clique nele para silenciar ou reativar o aviso sonoro; o alto-falante com um X indica que o som está desligado. A escolha é salva na configuração do plugin e permanece nas próximas aberturas. Com o som desligado, nem o toque inicial nem os lembretes são reproduzidos. Para desligar o plugin inteiro, desative **Aviso sonoro de aprovação** na página **Plugins** do DeepSeek Harness. Para mudar o volume ou o dispositivo de saída, use o mixer de som do sistema operacional.
+Na linha de status logo abaixo do campo de mensagem, no lado direito, há o botão de som, com ícone de alto-falante e o rótulo curto **Som**, logo depois do saldo. Clique nele para silenciar ou reativar o aviso sonoro; o alto-falante com um X indica que o som está desligado. A escolha é salva na configuração do plugin e permanece nas próximas aberturas. Se a configuração não puder ser lida ou salva, o próprio botão muda para **Tentar novamente** ou **Não salvo**, e o detalhe do erro aparece ao passar o mouse. Com o som desligado, nem o toque inicial nem os lembretes são reproduzidos. Para desligar o plugin inteiro, desative **Aviso sonoro de aprovação** na página **Plugins** do DeepSeek Harness. Para mudar o volume ou o dispositivo de saída, use o mixer de som do sistema operacional.
 
 O aviso toca no computador que executa o host do Harness, não no navegador que mostra a interface. Ele não toca para rejeições automáticas da política `never` nem quando o pedido já terminou antes de aparecer. Não é possível detectar se a tela do pedido foi apenas vista: os lembretes continuam até a aprovação ser respondida ou cancelada. O botão de silenciar interrompe os lembretes imediatamente.
 
 ## Requisitos de áudio
 
-- **Windows:** Windows PowerShell 5.1 ou mais recente e uma saída de áudio ativa. O Harness inicia o PowerShell sem janela e usa `System.Media.SoundPlayer`.
+- **Windows:** o Windows PowerShell 5.1 incluído no Windows e uma saída de áudio ativa. O plugin inicia `%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe` sem janela e usa `System.Media.SoundPlayer`.
 - **macOS:** `afplay`, incluído no sistema.
 - **Linux:** pelo menos um dos reprodutores `pw-play`, `paplay`, `aplay` ou `canberra-gtk-play`.
 
-O arquivo [approval-chime.wav](approval-chime.wav) é um chime original de duas notas (G5 e C6), PCM mono de 16 bits a 44,1 kHz, com 0,8 segundo. Se nenhum reprodutor estiver disponível, o plugin registra um aviso e mantém as aprovações funcionando normalmente.
+O arquivo [approval-chime.wav](approval-chime.wav) é um chime original de duas notas (G5 e C6), PCM mono de 16 bits a 44,1 kHz, com 0,8 segundo. Se nenhum reprodutor estiver disponível ou o reprodutor falhar, o plugin mantém as aprovações funcionando e registra o diagnóstico somente no log do host; a interface não exibe esse erro de áudio.
 
 ## Compatibilidade e limites
 
