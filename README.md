@@ -37,4 +37,4 @@ O repositório oficial fica em [frib3iro/dsh-approval-chime](https://github.com/
 https://github.com/frib3iro/dsh-approval-chime
 ```
 
-O gerenciador baixa o repositório, instala a dependência e ativa o bundle na hora. Para atualizar depois, use a opção de atualização da página **Plugins** ou remova o plugin e adicione novamente o endereço acima.
+O gerenciador baixa o repositório, instala a dependência e ativa o bundle na hora. Para atualizar depois, remova o plugin e adicione novamente o endereço acima.

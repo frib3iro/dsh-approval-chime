@@ -1,6 +1,6 @@
 {
   "name": "dsh-approval-chime",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "private": true,
   "type": "module",
   "description": "Plays a chime and minute reminders while a task is waiting for approval, with a sound toggle below the chat.",
